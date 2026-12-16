@@ -159,6 +159,9 @@ d) Webhook so the Quality Gate stage can report back [CONFIRM details]:
    [SONAR] Administration > Configuration > Webhooks > Create
       URL: https://jenkins.gaurav-devops.site/sonarqube-webhook/
    Without it, "waitForQualityGate" times out.
+e) If SonarQube was rebuilt (new instance = empty database), the old token and webhook
+   are gone: repeat a) to d). Symptom: Code Analysis fails with HTTP 401 Unauthorized
+   ("Please check the property sonar.token"). Custom quality gates/profiles are lost too.
 
 
 -------------------------------------------------------------------------------
@@ -209,7 +212,7 @@ CREDENTIALS THAT MUST BE REFRESHED AFTER EVERY INFRASTRUCTURE REBUILD
 Terraform regenerates the SSH key pair and the servers on each build, so these change:
   nexus-repo     new Nexus public IP:8085 (also the IP in the Jenkinsfile docker commands)
   nexus-cred, nexus-password   if the Nexus SSM password was changed
-  sonar-cred     new SonarQube server = new token
+  sonar-cred     new SonarQube server = new token (and recreate the webhook, Step 10 d)
   ansible-key, bastion-key     new private key
   ansible-ip, bastion-ip, bastion-id   new addresses / instance ID
   Jenkins itself: if Jenkins was rebuilt, repeat the whole runbook (Steps 1-12).
@@ -222,6 +225,11 @@ KNOWN PIPELINE GOTCHAS (details in PIPELINE_FIXES.txt)
     mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar        (B19)
 - Dependency check: pass the NVD key in a double-quoted string so it is substituted.
 - Docker login/push to Nexus needs the insecure-registry entry for NEXUS_IP:8085 on Jenkins.
+- Deploy stages (B23): the --parameters string is single-quoted, so close the quotes around
+  the variable: '...ec2-user@'"$ANSIBLE_IP"' ansible-playbook -i
+  /home/ec2-user/ansible/stage_hosts /home/ec2-user/ansible/deployment.yaml', run as
+  "sudo -u ubuntu ssh -i /home/ubuntu/.ssh/id_rsa" (SSM runs as root, key belongs to ubuntu).
+  ssm send-command only queues the job: a green stage does not prove the deploy worked.
 - Deploy stages: use region eu-west-1, substitute $ANSIBLE_IP with Groovy double quotes,
   SSH with -i /home/ubuntu/.ssh/id_rsa, and the Ansible files live in
   /home/ec2-user/ansible/ (playbook deployment.yaml).
