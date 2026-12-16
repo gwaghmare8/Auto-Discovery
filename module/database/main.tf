@@ -23,9 +23,9 @@ resource "aws_db_instance" "petclinic_mysql" {
 
   # Engine Settings
   engine               = "mysql"
-  engine_version       = "5.7"
+  engine_version       = "8.4"
   instance_class       = "db.t3.micro"
-  parameter_group_name = "default.mysql5.7"
+  parameter_group_name = "default.mysql8.4"
 
   # Storage
   allocated_storage = 20
